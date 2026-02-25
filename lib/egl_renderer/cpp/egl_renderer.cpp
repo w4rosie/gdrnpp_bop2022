@@ -19,6 +19,7 @@
 
 #include <cuda_runtime.h>
 #include <cuda_gl_interop.h>
+#include <iostream>
 
 #define MAX_NUM_RESOURCES 10
 

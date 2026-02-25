@@ -2,7 +2,7 @@ import copy
 import logging
 import time
 import numpy as np
-from numpy.lib.arraysetops import isin
+from numpy import isin  # NumPy 2.0: moved from numpy.lib.arraysetops
 import torch
 import torch.nn as nn
 import torch.nn.functional as F

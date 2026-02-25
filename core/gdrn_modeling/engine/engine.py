@@ -220,8 +220,9 @@ class GDRN_Lite(LightningLite):
             optimizer=optimizer,
             scheduler=scheduler,
         )
-        if hasattr(self._precision_plugin, "scaler"):
-            extra_ckpt_dict["gradscaler"] = self._precision_plugin.scaler
+        _prec = getattr(self, "_precision_plugin", None)
+        if _prec is not None and hasattr(_prec, "scaler"):
+            extra_ckpt_dict["gradscaler"] = _prec.scaler
         checkpointer = MyCheckpointer(
             model,
             cfg.OUTPUT_DIR,

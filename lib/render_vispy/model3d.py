@@ -10,7 +10,12 @@ import pyassimp.postprocess
 
 # import optimesh
 import scipy
-from meshplex import MeshTri
+try:
+    from meshplex import MeshTri
+    MESHPLEX_AVAILABLE = True
+except ImportError:
+    MESHPLEX_AVAILABLE = False
+    MeshTri = None  # Placeholder
 from plyfile import PlyData, PlyElement
 from scipy.spatial.distance import pdist
 from skimage import measure
@@ -333,6 +338,9 @@ class Model3D:
                 iprint("Loading {} without any colors!!".format(filename))
 
     def _smooth_laplacian(self, vertices, faces, iterations):
+        if not MESHPLEX_AVAILABLE:
+            # meshplex not available, return original vertices without smoothing
+            return vertices
         mesh = MeshTri(vertices, faces)
         # move interior points into average of their neighbors
         num_neighbors = np.zeros(len(mesh.node_coords), dtype=int)

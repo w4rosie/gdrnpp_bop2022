@@ -72,9 +72,17 @@ class GdrnPredictor():
         self.cfg = self.setup(self.args)
         self.objs_dir = path_to_obj_models
 
-        #set your trained object names
-        self.objs = {1:'class_name_1',
-                     2:'class_name_2'}
+        #set your trained object names (LM-O dataset)
+        self.objs = {
+            1: "ape",
+            5: "can",
+            6: "cat",
+            8: "driller",
+            9: "duck",
+            10: "eggbox",
+            11: "glue",
+            12: "holepuncher",
+        }
 
         self.cls_names = [i for i in self.objs.values()]
         self.obj_ids = [i for i in self.objs.keys()]
@@ -580,8 +588,11 @@ class GdrnPredictor():
         # cfg.freeze()
         return cfg
 
-    def gdrn_visualization(self, batch, out_dict, image, frame_count=0):
+    def gdrn_visualization(self, batch, out_dict, image, frame_count=0, output_dir="output_vis"):
         vis_dict = {}
+
+        # Create output directory if it doesn't exist
+        os.makedirs(output_dir, exist_ok=True)
 
         # for crop and resize
         bs = batch["roi_cls"].shape[0]
@@ -615,8 +626,9 @@ class GdrnPredictor():
         for i in range(bs):
             R = batch["cur_res"][i]["R"]
             t = batch["cur_res"][i]["t"]
+            obj_id = batch["cur_res"][i]["obj_id"]
             # pose_est = np.hstack([R, t.reshape(3, 1)])
-            proj_pts_est = misc.project_pts(self.obj_models[i+1]["pts"], self.cam, R, t)
+            proj_pts_est = misc.project_pts(self.obj_models[obj_id]["pts"], self.cam, R, t)
             mask_pose_est = misc.points2d_to_mask(proj_pts_est, im_H, im_W)
             image_mask_pose_est = vis_image_mask_cv2(image, mask_pose_est, color="yellow" if i == 0 else "blue")
             image_mask_pose_est = vis_image_bboxes_cv2(
@@ -626,5 +638,8 @@ class GdrnPredictor():
             )
             vis_dict[f"im_{i}_mask_pose_est"] = image_mask_pose_est[:, :, ::-1]
         show_ims = np.hstack([cv2.cvtColor(_v, cv2.COLOR_BGR2RGB) for _k, _v in vis_dict.items()])
-        cv2.imshow('Main', show_ims)
-        cv2.waitKey(0)
+
+        # Save visualization instead of showing
+        output_path = os.path.join(output_dir, f"result_{frame_count:06d}.png")
+        cv2.imwrite(output_path, show_ims)
+        print(f"✅ Saved visualization to: {output_path}")

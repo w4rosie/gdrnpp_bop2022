@@ -66,7 +66,7 @@ class YoloPredictor():
         self.cfg = cfg.test
         return cfg
 
-    def visual_yolo(self, output, rgb_image, class_names, cls_conf=0.35):
+    def visual_yolo(self, output, rgb_image, class_names, cls_conf=0.35, save_path=None):
         # rgb_image = cv2.cvtColor(rgb_image, cv2.COLOR_BGR2RGB)
         if output is None:
             return rgb_image
@@ -78,8 +78,19 @@ class YoloPredictor():
         scores = output[:, 4] * output[:, 5]
 
         vis_res = vis(rgb_image, bboxes, scores, cls, cls_conf, class_names)
-        cv2.imshow('cam', vis_res)
-        cv2.waitKey(0)
+
+        if save_path is not None:
+            cv2.imwrite(save_path, vis_res)
+            print(f"✅ Saved YOLO visualization to: {save_path}")
+        else:
+            # Try to show, but catch errors if no display available
+            try:
+                cv2.imshow('cam', vis_res)
+                cv2.waitKey(0)
+            except cv2.error:
+                print("⚠️  No display available. Use save_path parameter to save visualization.")
+
+        return vis_res
 
     def postprocess(self, det_preds, num_classes, conf_thre=0.7, nms_thre=0.45, class_agnostic=False,
                     keep_single_instance=False):

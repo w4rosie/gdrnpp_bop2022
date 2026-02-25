@@ -18,7 +18,11 @@ from timm.models.helpers import (
 )
 from torch.nn.modules.utils import consume_prefix_in_state_dict_if_present
 from torch.nn.parallel import DataParallel, DistributedDataParallel
-from pytorch_lightning.lite.wrappers import _LiteModule
+try:
+    from pytorch_lightning.lite.wrappers import _LiteModule
+except (ImportError, ModuleNotFoundError):
+    # _LiteModule not available in this version of pytorch_lightning
+    _LiteModule = type(None)  # Dummy class that will never match isinstance check
 from fairscale.nn.data_parallel.sharded_ddp import ShardedDataParallel
 
 

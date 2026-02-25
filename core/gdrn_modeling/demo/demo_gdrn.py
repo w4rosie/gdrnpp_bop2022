@@ -43,7 +43,7 @@ def get_image_list(rgb_images_path, depth_images_path=None):
 
 
 if __name__ == "__main__":
-    image_paths = get_image_list(osp.join(PROJ_ROOT,"datasets/BOP_DATASETS/lmo/test/000001/rgb"), osp.join(PROJ_ROOT,"datasets/BOP_DATASETS/lmo/test/000001/depth"))
+    image_paths = get_image_list(osp.join(PROJ_ROOT,"datasets/BOP_DATASETS/lmo/test/000002/rgb"), osp.join(PROJ_ROOT,"datasets/BOP_DATASETS/lmo/test/000002/depth"))
     yolo_predictor = YoloPredictor(
                        exp_name="yolox-x",
                        config_file_path=osp.join(PROJ_ROOT,"configs/yolox/bop_pbr/yolox_x_640_augCozyAAEhsv_ranger_30_epochs_lmo_pbr_lmo_bop_test.py"),
@@ -58,13 +58,28 @@ if __name__ == "__main__":
         path_to_obj_models=osp.join(PROJ_ROOT,"datasets/BOP_DATASETS/lmo/models")
     )
 
-    for rgb_img, depth_img in image_paths:
-        rgb_img = cv2.imread(rgb_img)
+    for idx, (rgb_img, depth_img) in enumerate(image_paths):
+        print(f"\n{'='*60}")
+        print(f"Processing image {idx+1}/{len(image_paths)}: {rgb_img}")
+        print(f"{'='*60}")
+        rgb_img_data = cv2.imread(rgb_img)
         if depth_img is not None:
-            depth_img = cv2.imread(depth_img, 0)
-        outputs = yolo_predictor.inference(image=rgb_img)
-        data_dict = gdrn_predictor.preprocessing(outputs=outputs, image=rgb_img, depth_img=depth_img)
+            depth_img_data = cv2.imread(depth_img, 0)
+        else:
+            depth_img_data = None
+        outputs = yolo_predictor.inference(image=rgb_img_data)
+        data_dict = gdrn_predictor.preprocessing(outputs=outputs, image=rgb_img_data, depth_img=depth_img_data)
         out_dict = gdrn_predictor.inference(data_dict)
         poses = gdrn_predictor.postprocessing(data_dict, out_dict)
-        gdrn_predictor.gdrn_visualization(batch=data_dict, out_dict=out_dict, image=rgb_img)
+
+        print(f"\n📊 Detected {len(poses)} objects:")
+        for obj_name, pose in poses.items():
+            print(f"  - {obj_name}: pose shape {pose.shape}")
+
+        gdrn_predictor.gdrn_visualization(batch=data_dict, out_dict=out_dict, image=rgb_img_data, frame_count=idx)
+
+    print(f"\n{'='*60}")
+    print(f"✅ Done! Processed {len(image_paths)} images.")
+    print(f"📁 Visualizations saved to: output_vis/")
+    print(f"{'='*60}")
 
